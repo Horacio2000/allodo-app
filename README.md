@@ -10,7 +10,7 @@ D'après les spécifications techniques v1.3 (section 2) :
 
 | Couche | Technologie | État |
 | --- | --- | --- |
-| Langage et framework | PHP 8.3, Laravel 12 | installé |
+| Langage et framework | PHP 8.3, Laravel 13 | installé (les specs v1.3 indiquent encore Laravel 12, à mettre à jour) |
 | Interface | Blade, Livewire 3 | à ajouter (lot 1) |
 | Interactions locales | Alpine.js | à ajouter (avec Livewire) |
 | Styles | Tailwind CSS | à configurer (lot 1) |
