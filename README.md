@@ -14,7 +14,7 @@ D'après les spécifications techniques v1.3 (section 2) :
 | Interface | Blade, Livewire 3 | à ajouter (lot 1) |
 | Interactions locales | Alpine.js | à ajouter (avec Livewire) |
 | Styles | Tailwind CSS | à configurer (lot 1) |
-| Base de données | PostgreSQL 16 | à installer sur le PC (SQLite en attendant) |
+| Base de données | PostgreSQL 16 | installé (les tests utilisent SQLite en mémoire) |
 | Tests | Pest | à ajouter (PHPUnit pour l'instant) |
 | PDF | laravel-dompdf | plus tard (lot 5) |
 | PWA | manifeste + service worker (Workbox) | plus tard (lot 6) |
@@ -26,6 +26,37 @@ D'après les spécifications techniques v1.3 (section 2) :
 - Node.js 20 ou plus, et npm
 - Git
 - PostgreSQL 16
+
+Si le port 5432 est déjà pris (par exemple par un conteneur Docker d'un autre projet), PostgreSQL s'installe sur le port 5433 : mettre alors `DB_PORT=5433` dans `.env`. Le mot de passe va **uniquement** dans `.env`, jamais dans `.env.example` (ce fichier est envoyé sur GitHub).
+
+## Architecture et conventions
+
+**Une seule application Laravel** (monolithe, specs section 3) : les écrans et la logique métier vivent dans le même projet, déployé sur un seul serveur. Le site vitrine sera un projet séparé (`alodo-site`, Astro). Pas d'API séparée pour l'instant : elle ne deviendra utile que pour une application mobile native ou des partenaires.
+
+| Dossier | Rôle |
+| --- | --- |
+| `routes/web.php` | les écrans d'Alodo (pages HTML rendues par le serveur, Blade et Livewire) |
+| `routes/api.php` | uniquement les **webhooks** : appels entrants de services externes, préfixe `/api` |
+| `app/Http/Controllers` | contrôleurs **courts** : lire la requête, appeler un service, renvoyer la réponse |
+| `app/Services` | toute la **logique métier**, rangée par domaine (`Commission`, `Payments`, `Sms`…) |
+| `app/Support` | petits outils transverses (par exemple `Fcfa::format()`) |
+| `config/alodo.php` | réglages propres à Alodo (monnaie, téléphone) |
+
+Conventions :
+
+1. **La logique métier va dans un service, pas dans un contrôleur.** Calcul des tours, commission, pénalités, soldes : chacun a sa classe dans `app/Services`. On peut ainsi la tester seule et la réutiliser plus tard (écran, PDF, API).
+2. **Les services de calcul sont « purs »** quand c'est possible : ils reçoivent des valeurs et renvoient un résultat, sans lire ni écrire en base. Exemple : `CommissionCalculator`.
+3. **Chaque service externe passe par une interface** (`PaymentGateway`, `SmsSender`) : changer de fournisseur ne touche qu'une classe.
+4. **Montants en FCFA = entiers.** Jamais de `float`, y compris dans les divisions (utiliser `intdiv`).
+5. **Aucune suppression d'opération financière** : une erreur se corrige par une opération d'annulation (specs section 4.1).
+6. **Chaque règle métier a son test** (`php artisan test`).
+
+Webhooks en place (squelettes qui répondent `501 Not Implemented`) :
+
+| Route | Usage | Prévu en |
+| --- | --- | --- |
+| `POST /api/webhooks/mobile-money/{fedapay\|kkiapay}` | résultat d'un paiement Mobile Money | V2 |
+| `GET` et `POST /api/webhooks/whatsapp` | API WhatsApp Business (au MVP : liens wa.me) | V3 |
 
 ## Installer le projet (première fois)
 
